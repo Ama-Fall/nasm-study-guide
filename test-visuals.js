@@ -7,7 +7,7 @@ require(path.join(__dirname, 'visuals.js'));
 const D = window.QUIZ_DATA, V = window.QUIZ_VISUALS;
 let n = 0; const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } n++; };
 const ids = new Set(D.questions.map(q => q.id));
-ok(D.questions.length === 90 && ids.size === 90, '90 unique questions');
+ok(D.questions.length === 126 && ids.size === 126, '126 unique questions');
 ok(Object.keys(V.diagrams).length === 9, '9 diagrams');
 for (const [k, d] of Object.entries(V.diagrams)) {
   const blank = d.svg(false), lab = d.svg(true);
@@ -40,7 +40,7 @@ ok(app.includes('questionVisual(q.id, answered)'), 'quiz renders visual by answe
 ok(fs.readFileSync(path.join(__dirname,'index.html'),'utf8').includes('visuals.js'), 'index loads visuals');
 const sw = fs.readFileSync(path.join(__dirname,'sw.js'),'utf8');
 ok(sw.includes("'visuals.js'") && sw.includes('nasm-quiz-v11'), 'sw precaches, v11');
-console.log(n + ' checks passed · 9 diagrams · coverage ' + covered.length + '/90' +
+console.log(n + ' checks passed · 9 diagrams · coverage ' + covered.length + '/' + D.questions.length +
   ' (original ' + cov(bySet('original')) + '/' + bySet('original').length +
   ', expanded additions ' + cov(bySet('expanded-addition')) + '/' + bySet('expanded-addition').length + ')');
 console.log('audit all', audit(D.questions), 'original', audit(bySet('original')));

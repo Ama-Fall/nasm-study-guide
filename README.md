@@ -26,7 +26,7 @@ touching the data.
   **Original** holds only the questions tagged `set: "original"` in
   `data.js` (15 per chapter, 45 total across Chapters 1 to 3), and
   **Expanded** holds those plus every question tagged
-  `set: "expanded-addition"` (30 per chapter, 90 total). The cards show
+  `set: "expanded-addition"` (42 per chapter, 126 total; Chapters 1-3 were deepened Dec 14, 2026 from a supplied study-guide reference, in original words). The cards show
   counts computed from the data itself, per chapter and total, so they
   grow on their own when a chapter is added, and they give an honest
   range if chapters ever hold different numbers. A question with no
@@ -65,9 +65,7 @@ touching the data.
   boosts: a normal Quick 10 (four right, one wrong, twice, so 8 of 10)
   pays 96 XP and 20 direct coins, 39 coins in all once the XP is
   exchanged, with 1 XP left over. A perfect Quick 10 pays 141 XP and 44
-  direct coins, 72 in all. The same 80% pattern over an Expanded 90
-  pays 864 XP and 164 direct coins, 336 in all, and a perfect 90 pays
-  1,741 XP and 340 direct coins, 688 in all. A perfect Quick 10 with an
+  direct coins, 72 in all. A perfect Quick 10 with an
   earned XP Boost and Coin Rush running pays 173 XP and 59 direct coins,
   93 in all. So one normal session buys a real Common piece, Rare pieces
   still take a few sessions, and the 850 coin chase effect is about 22
@@ -147,7 +145,7 @@ or endorsed by NASM.
 
 ## Visuals (Dec 11, 2026)
 
-`visuals.js` holds 9 original inline-SVG diagrams for Chapters 1-3 (OPT model, noncommunicable disease, BMI, blood pressure, scope of practice, sales/marketing tools, self-determination theory, motivation, barriers/goals/support), attached to 38 of 90 questions by stable ID. Blank, text-free, neutral version before answering; labelled after. Flashcards use the same blank and labelled pair; there is no gallery. Check with `node test-visuals.js`. Future physical chapters should go heavier on diagrams.
+`visuals.js` holds 9 original inline-SVG diagrams for Chapters 1-3 (OPT model, noncommunicable disease, BMI, blood pressure, scope of practice, sales/marketing tools, self-determination theory, motivation, barriers/goals/support), attached to 56 of 126 questions by stable ID. Blank, text-free, neutral version before answering; labelled after. Flashcards use the same blank and labelled pair; there is no gallery. Check with `node test-visuals.js`. Future physical chapters should go heavier on diagrams.
 
 ## Character customization (Dec 11, 2026)
 
@@ -207,16 +205,16 @@ Quiz, Cards, Shop, Progress.
 Cards are derived from `data.js` only, nothing invented beyond
 Chapters 1-3: one card per question (the question, then its correct
 answer and the site's own explanation) and one per glossary term,
-184 in all, 139 in the Original set because chapter cards follow the
+239 in all, 158 in the Original set because chapter cards follow the
 picked question set while terminology is always there. Category
 chips, Review again only, shuffle, set chips, tap or button to flip,
 Know it or Review again, arrow keys and K/R. Only the face showing is
-in the page, so the answer is never hidden markup; the 38 diagram
+in the page, so the answer is never hidden markup; the 56 diagram
 cards show the blank diagram on the front and the labelled one on the
 back. Front terms pass the Healthcare leak guard (the card's own
 term, anything on the back, anything whose definition overlaps the
 answer or explanation, and definition-style fronts are suppressed),
-which leaves 5 fronts with a safe tappable term; backs link fully.
+which leaves only fronts with a safe tappable term linked; backs link fully.
 The first time a card is ever marked Know it pays 2 XP and no coins,
 and the rewarded list survives a markings reset, so cards cannot be
 farmed. `cardMarks` and `cardRewarded` save and ride in backup codes;

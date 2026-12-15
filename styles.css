@@ -93,6 +93,11 @@ button { font: inherit; cursor: pointer; }
 .stat-xp { --chip: var(--violet); }
 .stat-streak { --chip: var(--coral); }
 .stat-days { --chip: var(--mint); }
+.sound-toggle { color: inherit; }
+.sound-toggle::before { content: none; }
+.sound-toggle svg { width: 16px; height: 16px; flex: none; }
+.sound-toggle:hover { border-color: var(--cyan); }
+.sound-toggle[aria-pressed="false"] { color: var(--header-muted); }
 .level-track { height: 5px; background: rgba(128, 150, 220, .16); }
 .level-fill {
   height: 100%; width: 0;

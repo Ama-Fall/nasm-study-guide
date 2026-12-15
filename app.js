@@ -3306,8 +3306,99 @@
   }
 
 
+  /* ================= sound effects =================
+     Short tones synthesized with Web Audio: no audio files and no
+     assets. A pattern note is [frequency, offset in seconds, duration,
+     wave, peak gain]. Gains stay modest and every note fades in and
+     out, so nothing clicks. Correct is a bright two-note lift, wrong
+     is a soft low fall, and power-up, streak, level-up, finish, and
+     purchase each have their own small shape.
+
+     The player never creates an AudioContext on load: play() is only
+     called from a tap, click, or key handler, so the context is born
+     inside a user interaction. With no Web Audio, a blocked context,
+     or an unknown name it simply does nothing. The mute choice lives
+     in its own storage key, so the saved-progress format and every
+     stable id stay exactly as they were. Sound is on by default; only
+     a stored "off" mutes it. */
+  var SOUND_KEY = 'nasm-quiz-sound-v1';
+  var SOUND_PATTERNS = {
+    'correct': [[659.25, 0, 0.11, 'sine', 0.11], [880, 0.07, 0.18, 'sine', 0.11]],
+    'wrong': [[220, 0, 0.16, 'sine', 0.065], [174.61, 0.09, 0.24, 'sine', 0.055]],
+    'power-up': [[523.25, 0, 0.09, 'triangle', 0.09], [783.99, 0.06, 0.09, 'triangle', 0.09],
+      [1046.5, 0.12, 0.17, 'triangle', 0.08]],
+    'streak': [[523.25, 0, 0.10, 'sine', 0.10], [659.25, 0.06, 0.10, 'sine', 0.10],
+      [783.99, 0.12, 0.10, 'sine', 0.10], [1046.5, 0.18, 0.22, 'sine', 0.11]],
+    'level-up': [[392, 0, 0.12, 'triangle', 0.09], [523.25, 0.09, 0.12, 'triangle', 0.09],
+      [659.25, 0.18, 0.12, 'triangle', 0.09], [783.99, 0.27, 0.28, 'triangle', 0.10]],
+    'finish': [[523.25, 0, 0.14, 'sine', 0.10], [659.25, 0.11, 0.14, 'sine', 0.10],
+      [783.99, 0.22, 0.14, 'sine', 0.10], [659.25, 0.36, 0.34, 'sine', 0.07],
+      [783.99, 0.36, 0.34, 'sine', 0.07], [1046.5, 0.36, 0.38, 'sine', 0.09]],
+    'purchase': [[880, 0, 0.10, 'sine', 0.09], [1174.66, 0.07, 0.12, 'sine', 0.08],
+      [1567.98, 0.14, 0.20, 'sine', 0.06]]
+  };
+  /* The streaks the economy already marks: bonuses start at 3, coins
+     and power-ups land at 5, 10, 15, and 20, then every 10. */
+  function isStreakMilestone(streak) {
+    return [3, 5, 10, 15, 20].indexOf(streak) >= 0 ||
+      (streak >= 30 && streak % 10 === 0);
+  }
+  function createSoundPlayer(options) {
+    options = options || {};
+    var storage = options.storage || null;
+    var key = options.key || SOUND_KEY;
+    var context = null;
+    var enabled = true;
+    try { enabled = !storage || storage.getItem(key) !== 'off'; }
+    catch (e) { enabled = true; }
+    function play(name, delay) {
+      var pattern = SOUND_PATTERNS[name];
+      if (!enabled || !pattern) return false;
+      try {
+        if (!context) {
+          var Ctor = typeof options.audioContext === 'function'
+            ? options.audioContext() : options.audioContext;
+          if (!Ctor) return false;
+          context = new Ctor();
+        }
+        if (context.state === 'suspended' && context.resume) {
+          var resumed = context.resume();
+          if (resumed && resumed.catch) resumed.catch(function () { /* stay silent */ });
+        }
+        var start = context.currentTime + (delay || 0);
+        pattern.forEach(function (note) {
+          var at = start + note[1];
+          var osc = context.createOscillator();
+          var gain = context.createGain();
+          osc.type = note[3];
+          osc.frequency.setValueAtTime(note[0], at);
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(note[4], at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + note[2]);
+          osc.connect(gain);
+          gain.connect(context.destination);
+          osc.start(at);
+          osc.stop(at + note[2] + 0.02);
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+    return {
+      play: play,
+      isEnabled: function () { return enabled; },
+      toggle: function () {
+        enabled = !enabled;
+        try { if (storage) storage.setItem(key, enabled ? 'on' : 'off'); }
+        catch (e) { /* private mode: the choice still holds for this visit */ }
+        return enabled;
+      }
+    };
+  }
+
   var NASMQuiz = {
     SAVE_KEY: SAVE_KEY, BACKUP_MARKER: BACKUP_MARKER,
+    SOUND_KEY: SOUND_KEY, SOUND_PATTERNS: SOUND_PATTERNS,
+    isStreakMilestone: isStreakMilestone, createSoundPlayer: createSoundPlayer,
     XP_CORRECT: XP_CORRECT, XP_WRONG: XP_WRONG,
     streakBonus: streakBonus, levelInfo: levelInfo, xpForNextLevel: xpForNextLevel,
     defaultSave: defaultSave, sanitizeSave: sanitizeSave,
@@ -3379,6 +3470,7 @@
      "All cosmetics" renders a page at a time. */
   var shopView = { category: 'top', rarity: 'all', ownership: 'all', sort: 'price-low' };
   var shopLimit = 36;
+  var screenScroll = {};   // scroll place per screen, for tab returns
 
   function loadSave() {
     try {
@@ -3389,6 +3481,24 @@
   var save = loadSave();
   function persist() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ }
+  }
+  var sound = createSoundPlayer({
+    storage: typeof localStorage !== 'undefined' ? localStorage : null,
+    audioContext: function () { return root.AudioContext || root.webkitAudioContext; }
+  });
+  /* Always in the header, so muting is one tap from any screen. The
+     words carry the state, not the icon alone. */
+  function soundToggle() {
+    var on = sound.isEnabled();
+    return '<button type="button" class="stat sound-toggle" data-action="sound-toggle"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '"' +
+      ' aria-label="Sound effects ' + (on ? 'on. Tap to mute.' : 'off. Tap to turn them on.') + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>' +
+      (on
+        ? '<path d="M15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+        : '<path d="m15.5 9.5 5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>') +
+      '</svg>' + (on ? 'Sound on' : 'Muted') + '</button>';
   }
   function terms(text) { return linkTerms(text, TERM_INDEX, MATCHER); }
   function labelFor(question) {
@@ -3437,7 +3547,7 @@
       '<span class="stat stat-streak" title="Correct answers in a row"><span class="stat-label">Streak</span>' +
         save.currentStreak + '</span>' +
       '<span class="stat stat-days" title="Days studied in a row"><span class="stat-label">Days</span>' +
-        effectiveDailyStreak(save) + '</span>';
+        effectiveDailyStreak(save) + '</span>' + soundToggle();
     document.getElementById('level-fill').style.width = Math.round(li.fraction * 100) + '%';
     document.documentElement.setAttribute('data-theme', save.equipped.theme);
     ['home', 'cards', 'shop', 'profile'].forEach(function (s) {
@@ -3841,10 +3951,10 @@
             ? '<ul class="reward-notes">' + record.notes.map(function (n) {
                 return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>' : '') +
           answerTeaching(item, record, quiz.chosen, letters) + '</div>' +
-          '<div class="quiz-actions"><button type="button" class="quit-btn" data-action="nav" data-screen="home">Quit quiz</button>' +
+          '<div class="quiz-actions"><button type="button" class="quit-btn" data-action="quit-quiz">Quit quiz</button>' +
           '<button type="button" class="btn" id="next-btn" data-action="next">' +
           (quiz.index + 1 >= quiz.items.length ? 'See results' : 'Next question') + '</button></div>'
-        : '<div class="quiz-actions"><button type="button" class="quit-btn" data-action="nav" data-screen="home">Quit quiz</button>' +
+        : '<div class="quiz-actions"><button type="button" class="quit-btn" data-action="quit-quiz">Quit quiz</button>' +
           '<span class="small muted">Tap a highlighted term for its definition. It will not pick an answer.</span></div>') +
       '</div>';
   }
@@ -3867,6 +3977,7 @@
       quiz.notice = 'Second Chance used. That attempt was not recorded. Pick another answer.';
       persist();
       render();
+      sound.play('power-up');   // caught, not wrong: nothing was recorded
       return;
     }
     quiz.notice = null;
@@ -3914,8 +4025,13 @@
     } else {
       wrongFeedback(row);
     }
+    /* One answer sound per final answer: a milestone streak replaces
+       the ordinary correct tone instead of stacking on it. A level-up
+       follows once, briefly after, so both moments are heard. */
+    sound.play(correct
+      ? (isStreakMilestone(result.streak) ? 'streak' : 'correct') : 'wrong');
     var after = levelInfo(save.lifetimeXP).level;
-    if (after > before) toast('Level ' + after + '. Nice work.');
+    if (after > before) { toast('Level ' + after + '. Nice work.'); sound.play('level-up', 0.32); }
     var next = document.getElementById('next-btn');
     if (next) next.focus();
   }
@@ -3928,7 +4044,9 @@
       var h = app.querySelector('h1'); if (h) h.focus();
       return;
     }
+    var justFinished = false;
     if (!quiz.finished) {
+      justFinished = true;
       quiz.finished = true;
       var score = quiz.answers.filter(function (a) { return a && a.correct; }).length;
       quiz.finishRewards = finishRoundRewards(save, score, quiz.items.length);
@@ -3945,6 +4063,7 @@
       celebrate({ intensity: 3, xp: quiz.xpEarned, coins: quiz.coinsEarned,
         origin: elementCenter(app.querySelector('.score-hero')) });
     }
+    if (justFinished) sound.play('finish');   // the guard above makes this once per run
     var heading = app.querySelector('h1'); if (heading) heading.focus();
   }
 
@@ -4067,6 +4186,7 @@
     var deck = fcDeck();
     if (!deck.length) return;
     var card = deck[fc.index];
+    var beforeLevel = levelInfo(save.lifetimeXP).level;
     var done = markCard(save, card.id, mark);
     if (!done.ok) return;
     persist();
@@ -4078,6 +4198,7 @@
       fc.index = (fc.index + 1) % after.length;
     render();
     if (done.xp) toast('Know it. +' + done.xp + ' XP, the one time this card pays.');
+    if (levelInfo(save.lifetimeXP).level > beforeLevel) sound.play('level-up');
   }
   function renderCards() {
     var pool = filterFlashcards(CARDS, save.cardMarks, { questionSet: save.questionSet });
@@ -4686,12 +4807,22 @@
     renderHeader();
   }
   function go(next) {
+    /* A tab switch never ends a run. The Practice tab points at home in
+       the markup, so while an unfinished run exists it lands back on
+       that exact question instead, answers, score, streak, and place
+       intact; the run object itself is never touched here. Only Quit
+       quiz, finishing, starting another run, or resetting or importing
+       progress ends it. Flashcard and shop state already live outside
+       the screens, and scroll is remembered per screen, so leaving
+       and coming back keeps the card, filters, section, and place. */
+    if (next === 'home' && quiz && !quiz.finished) next = 'quiz';
+    screenScroll[screen] = window.scrollY || 0;
     screen = next;
     if (next !== 'profile') { confirmingReset = false; profileMsg = null; backupInValue = ''; }
     closeTerm();
     render();
-    window.scrollTo(0, 0);
-    var h = app.querySelector('h1'); if (h) h.focus();
+    window.scrollTo(0, screenScroll[screen] || 0);
+    var h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (event) {
@@ -4711,13 +4842,35 @@
     var action = el.getAttribute('data-action');
     if (action === 'term') { openTerm(el.getAttribute('data-term'), el); return; }
     if (action === 'close-term') { closeTerm(); return; }
+    if (action === 'sound-toggle') {
+      /* Header only, never a full render: the screen, run, card, shop
+         place, and scroll all stay exactly where they were. */
+      sound.toggle();
+      renderHeader();
+      var soundBtn = document.querySelector('[data-action="sound-toggle"]');
+      if (soundBtn) soundBtn.focus({ preventScroll: true });
+      return;
+    }
     if (action === 'nav') { go(el.getAttribute('data-screen')); return; }
+    if (action === 'quit-quiz') { quiz = null; go('home'); return; }
     if (action === 'question-set') {
-      /* Switching touches the picked set and nothing else in the save.
-         Focus goes back to the same card after the re-render, so a
-         keyboard user is not dropped at the top of the page. */
+      /* Switching touches the picked set and nothing else in the save,
+         and it never throws the flashcards back to the start: the card
+         being looked at is found again by id in the new deck, flipped
+         state and all, whether the set was changed here or on the home
+         screen. Only a card the new set does not hold (an expanded
+         addition, going back to Original) cannot be kept; then the
+         place is clamped into the smaller deck and the new card starts
+         unflipped, so its answer is never shown unasked. Focus goes
+         back to the same control after the re-render, so a keyboard
+         user is not dropped at the top of the page. */
+      var deckBefore = fcDeck();
+      var cardId = deckBefore[fc.index] && deckBefore[fc.index].id;
       save.questionSet = normalizeQuestionSet(el.getAttribute('data-question-set'));
-      fc.index = 0; fc.flipped = false;
+      var deckAfter = fcDeck();   // also clamps fc.index into the new deck
+      var cardAt = -1;
+      deckAfter.forEach(function (c, i) { if (c.id === cardId) cardAt = i; });
+      if (cardAt >= 0) fc.index = cardAt; else fc.flipped = false;
       persist();
       closeTerm();
       render();
@@ -4803,6 +4956,7 @@
       if (done.ok) {
         persist();
         toast(done.xp + ' XP exchanged for ' + done.coins + (done.coins === 1 ? ' coin.' : ' coins.'));
+        sound.play('purchase');
       } else {
         toast('Not enough spendable XP for that exchange yet.');
       }
@@ -4814,6 +4968,7 @@
       if (bought.ok) {
         persist();
         toast(bought.item.name + ' bought and equipped.');
+        sound.play('purchase');
         if (bought.item.slot === 'effect') celebrate({ item: bought.item, intensity: 2 });
       } else if (bought.reason === 'coins') {
         toast('You need ' + bought.need + ' more coins for that one.');
@@ -4857,6 +5012,7 @@
       else if (used.reason === 'conflict') toast('That cannot stack with what is already running.');
       else if (used.reason === 'active') toast(powerItem.name + ' is already armed.');
       render();
+      if (used.ok) sound.play('power-up');   // successful use only, never a refusal
       return;
     }
     if (action === 'shop-category') {
@@ -4891,6 +5047,7 @@
       if (got.ok) {
         persist();
         toast(got.item.name + ' bought. You have x' + got.count + '.');
+        sound.play('purchase');
       } else if (got.reason === 'coins') {
         toast('You need ' + got.need + ' more coins for that one.');
       }

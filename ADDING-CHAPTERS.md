@@ -26,8 +26,12 @@ picked set (the save stores `questionSet: "original"` or `"expanded"`). A
 question with no `set` field, or an unrecognised one, is treated as original
 so older data keeps working, but new questions must always carry a real tag.
 
-Chapters 1 to 3 hold 15 original and 15 expanded additions each, so Original
-is 15 per chapter and 45 total, and Expanded is 30 per chapter and 90 total.
+Chapters 1 to 3 hold 15 original and 27 expanded additions each (deepened
+Dec 14, 2026 from a supplied study-guide reference, Chapters 1-3 only, in
+original words), so Original is 15 per chapter and 45 total, and Expanded is
+42 per chapter and 126 total. Future chapters: review the main NASM course
+website first for the finished chapter, then that supplied PDF as an
+additional reference for that chapter only.
 Each new chapter should ideally follow the same shape: **15 original
 questions plus 15 expanded additions**, the originals covering the chapter on
 their own and the additions going wider or deeper rather than repeating them.
@@ -244,7 +248,7 @@ temporary directory for destructive checks; never leave stub data in the site.
      const additions = inChapter.filter(q => q.set === 'expanded-addition').length;
      console.log(c.id + ': ' + original + ' original + ' + additions +
        ' expanded additions = ' + inChapter.length);
-     if (original !== 15 || additions !== 15) problems.push(c.id + ': expected 15 original + 15 expanded additions, confirm this is on purpose');
+     if (original !== 15) problems.push(c.id + ': expected 15 original, confirm additions count is on purpose');
    }
    console.log(d.chapters.length + ' chapters, ' + d.questions.length + ' questions, ' +
      d.glossary.length + ' glossary entries');
@@ -259,7 +263,7 @@ temporary directory for destructive checks; never leave stub data in the site.
    - the new chapter button appears with the right question count, and All
      chapters and Quick 10 counts moved as expected;
    - both set cards recount correctly (for example Original 15 per chapter
-     and 60 total, Expanded 30 per chapter and 120 total, once a fourth
+     and 60 total, Expanded recounting from the data, once a fourth
      chapter lands), the picked card shows a check mark and the word Selected
      as well as its colour, and switching recounts every chapter button,
      survives a reload, and leaves XP, streaks, history, and the missed list

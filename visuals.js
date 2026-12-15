@@ -292,23 +292,23 @@
 
     bmi: {
       title: 'Body mass index (BMI)',
-      alt: 'BMI scale: healthy 18.5 to 24.9, overweight 25 to 29.9, class I obesity 30 to 34.9, class II 35 to 39.9, class III 40 and above. BMI cannot tell muscle from fat.',
+      alt: 'BMI scale: underweight below 18.5, healthy 18.5 to 24.9, overweight 25 to 29.9, class I obesity 30 to 34.9, class II 35 to 39.9, class III 40 and above. BMI cannot tell muscle from fat.',
       blankAlt: 'Unlabelled scale made of plain segments, with no numbers or names.',
       caption: 'Kilograms divided by meters squared, or 703 x pounds divided by inches squared. It cannot tell muscle from fat, so it can misclassify a muscular athlete.',
       svg: function (labeled) {
         var s = open(270,labeled) + head(labeled,'Body mass index (BMI)','weight relative to height');
-        var seg = [[['Healthy'],'18.5–24.9',C.mint],[['Over-','weight'],'25–29.9',C.cyan],
+        var seg = [[['Under-','weight'],'<18.5',C.cyan],[['Healthy'],'18.5–24.9',C.mint],[['Over-','weight'],'25–29.9',C.cyan],
           [['Class I','obesity'],'30–34.9',C.violet],[['Class II','obesity'],'35–39.9',C.pink],
           [['Class III','obesity'],'40+',C.coral]];
-        for (var i=0;i<5;i++){
-          var x=24+i*96;
-          s += rect(x+2,109,90,54,10,'rgba(0,0,0,.35)')+
-            rect(x,104,90,54,10,labeled?seg[i][2]:'url(#nv-neutral)',C.line,1.2)+
-            (labeled?rect(x+3,107,84,14,7,'rgba(255,255,255,.18)')+
-              rect(x+3,142,84,13,7,'rgba(10,14,34,.16)'):'');
+        for (var i=0;i<6;i++){
+          var x=16+i*82;
+          s += rect(x+2,109,76,54,10,'rgba(0,0,0,.35)')+
+            rect(x,104,76,54,10,labeled?seg[i][2]:'url(#nv-neutral)',C.line,1.2)+
+            (labeled?rect(x+3,107,70,14,7,'rgba(255,255,255,.18)')+
+              rect(x+3,142,70,13,7,'rgba(10,14,34,.16)'):'');
           if (labeled){
-            s += txt(x+45,137,seg[i][1],{size:13,fill:C.deep,weight:850});
-            s += lines(x+45,184,seg[i][0],{size:12.5,weight:800,gap:15});
+            s += txt(x+38,137,seg[i][1],{size:11.5,fill:C.deep,weight:850});
+            s += lines(x+38,184,seg[i][0],{size:11.5,weight:800,gap:15});
           }
         }
         if (labeled){
@@ -333,14 +333,14 @@
 
     bp: {
       title: 'Blood pressure categories',
-      alt: 'Normal below 120 over 80. Elevated 120 to 129 systolic with diastolic below 80. Stage 1 hypertension 130 to 139 or 80 to 89. Crisis above 180 and or above 120. Either number can set the category.',
-      blankAlt: 'Unlabelled diagram of four plain panels beside a gauge, with no numbers.',
+      alt: 'Normal below 120 over 80. Elevated 120 to 129 systolic with diastolic below 80. Stage 1 hypertension 130 to 139 or 80 to 89. Stage 2 hypertension 140 or higher or 90 or higher. Crisis above 180 and or above 120. Either number can set the category.',
+      blankAlt: 'Unlabelled diagram of five plain panels beside a gauge, with no numbers.',
       caption: 'The categories used in these questions. Either number can set the category: 126/76 is elevated, 134/84 is stage 1. Activity may lower systolic by about 4 to 9 mmHg on average.',
       svg: function (labeled) {
-        var s = open(300,labeled) + head(labeled,'Blood pressure','systolic / diastolic · either number counts');
+        var s = open(345,labeled) + head(labeled,'Blood pressure','systolic / diastolic · either number counts');
         var rows = [['Normal','below 120 / 80',C.mint],['Elevated','120–129 and below 80',C.cyan],
-          ['Stage 1 hypertension','130–139 or 80–89',C.violet],['Crisis','above 180 and/or above 120',C.coral]];
-        for (var i=0;i<4;i++){
+          ['Stage 1 hypertension','130–139 or 80–89',C.violet],['Stage 2 hypertension','140+ or 90+',C.pink],['Crisis','above 180 and/or above 120',C.coral]];
+        for (var i=0;i<5;i++){
           var y=78+i*52;
           s += card(148,y,348,42,labeled,rows[i][2]);
           s += orb(172,y+21,9,labeled,rows[i][2]);
@@ -540,14 +540,14 @@
   }
   var QUESTIONS = {};
   assign(QUESTIONS, 'opt', 'ch1-q02 ch1-q16');
-  assign(QUESTIONS, 'ncd', 'ch1-q04 ch1-q19 ch1-q20 ch1-q25');
-  assign(QUESTIONS, 'bmi', 'ch1-q05 ch1-q06 ch1-q21 ch1-q22');
-  assign(QUESTIONS, 'bp', 'ch1-q07 ch1-q23 ch1-q24');
-  assign(QUESTIONS, 'scope', 'ch1-q13 ch1-q28 ch1-q29 ch3-q30');
-  assign(QUESTIONS, 'business', 'ch2-q08 ch2-q14 ch2-q24 ch2-q27 ch2-q29');
+  assign(QUESTIONS, 'ncd', 'ch1-q04 ch1-q19 ch1-q20 ch1-q25 ch1-q35');
+  assign(QUESTIONS, 'bmi', 'ch1-q05 ch1-q06 ch1-q21 ch1-q22 ch1-q33');
+  assign(QUESTIONS, 'bp', 'ch1-q07 ch1-q23 ch1-q24 ch1-q31 ch1-q32');
+  assign(QUESTIONS, 'scope', 'ch1-q13 ch1-q28 ch1-q29 ch3-q30 ch1-q42');
+  assign(QUESTIONS, 'business', 'ch2-q08 ch2-q14 ch2-q24 ch2-q27 ch2-q29 ch2-q33 ch2-q34 ch2-q35 ch2-q36 ch2-q37 ch2-q38 ch2-q39');
   assign(QUESTIONS, 'sdt', 'ch3-q04 ch3-q18 ch3-q19');
-  assign(QUESTIONS, 'motivation', 'ch3-q02 ch3-q03 ch3-q16 ch3-q17 ch3-q23');
-  assign(QUESTIONS, 'adherence', 'ch3-q07 ch3-q08 ch3-q10 ch3-q11 ch3-q20 ch3-q21 ch3-q22 ch3-q25');
+  assign(QUESTIONS, 'motivation', 'ch3-q02 ch3-q03 ch3-q16 ch3-q17 ch3-q23 ch3-q32 ch3-q33 ch3-q34');
+  assign(QUESTIONS, 'adherence', 'ch3-q07 ch3-q08 ch3-q10 ch3-q11 ch3-q20 ch3-q21 ch3-q22 ch3-q25 ch3-q38 ch3-q39 ch3-q42');
 
   root.QUIZ_VISUALS = { diagrams: DIAGRAMS, questions: QUESTIONS };
 })(typeof window !== 'undefined' ? window : globalThis);

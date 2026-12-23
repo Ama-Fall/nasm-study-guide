@@ -18,15 +18,15 @@ const cards = Q.buildFlashcards(data);
 const index = Q.buildTermIndex(data.glossary), matcher = Q.termMatcher(index);
 
 /* ---- counts, straight from the data ---- */
-ok(data.questions.length === 126 && data.glossary.length === 113, 'data as present');
-ok(cards.length === 239, '126 question cards and 113 terminology cards');
+ok(data.questions.length === 151 && data.glossary.length === 113, 'data as present');
+ok(cards.length === 264, '151 question cards and 113 terminology cards');
 eq(cards.reduce((a, c) => (a[c.category] = (a[c.category] || 0) + 1, a), {}),
-   { ch1: 42, ch2: 42, ch3: 42, terminology: 113 }, 'cards per category, Chapters 1-3 only');
+   { ch1: 49, ch2: 53, ch3: 49, terminology: 113 }, 'cards per category, Chapters 1-3 only');
 ok(new Set(cards.map(c => c.id)).size === cards.length, 'stable unique card ids');
 ok(Q.filterFlashcards(cards, {}, { questionSet: 'original' }).length === 158,
    'Original deck: 45 chapter cards and all terminology');
-ok(Q.filterFlashcards(cards, {}, { questionSet: 'expanded' }).length === 239, 'Expanded deck');
-ok(Q.filterFlashcards(cards, {}, { questionSet: 'expanded', category: 'ch2' }).length === 42,
+ok(Q.filterFlashcards(cards, {}, { questionSet: 'expanded' }).length === 264, 'Expanded deck');
+ok(Q.filterFlashcards(cards, {}, { questionSet: 'expanded', category: 'ch2' }).length === 53,
    'category filter');
 cards.forEach(c => ok(c.front && c.back, c.id + ' has both faces'));
 /* Original wording already on the site, nothing rewritten. */
@@ -79,7 +79,7 @@ diagramCards.forEach(c => {
 /* ---- marking, XP once, persistence, backup ---- */
 const save = { ...Q.defaultSave(), lifetimeXP: 100, spendableXP: 40, coins: 7 };
 eq(Q.cardStats(cards, save.cardMarks),
-   { total: 239, known: 0, learning: 0, unmarked: 239 }, 'fresh stats');
+   { total: 264, known: 0, learning: 0, unmarked: 264 }, 'fresh stats');
 ok(Q.markCard(save, cards[0].id, 'learning', '2026-12-11').xp === 0, 'review again pays nothing');
 ok(Q.markCard(save, cards[0].id, 'known', '2026-12-11').xp === 2, 'first Know it pays 2 XP');
 ok(save.lifetimeXP === 102 && save.spendableXP === 42 && save.coins === 7,
@@ -94,7 +94,7 @@ Q.markCard(save, cards[1].id, 'learning', '2026-12-11');
 ok(!Q.markCard(save, cards[2].id, 'maybe').ok && !Q.markCard(save, '', 'known').ok,
    'bad marks refused');
 eq(Q.cardStats(cards, save.cardMarks),
-   { total: 239, known: 1, learning: 1, unmarked: 237 }, 'stats after marking');
+   { total: 264, known: 1, learning: 1, unmarked: 262 }, 'stats after marking');
 ok(Q.filterFlashcards(cards, save.cardMarks,
    { questionSet: 'expanded', onlyLearning: true }).length === 1, 'review again filter');
 const round = Q.decodeBackup(Q.encodeBackup(save));
@@ -155,5 +155,5 @@ ok(css.includes('.flashcard-front') && css.includes('.flashcard-back') &&
 ok(fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').includes('nasm-quiz-v11'),
    'service worker cache bumped');
 
-console.log(n + ' checks passed · 239 cards (158 Original) · 56 with diagrams · ' +
+console.log(n + ' checks passed · 264 cards (158 Original) · 56 with diagrams · ' +
   linkedFronts + ' fronts with safe tappable terms · bottom bar Practice/Cards/Shop/Progress');

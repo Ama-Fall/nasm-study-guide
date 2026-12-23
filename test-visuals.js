@@ -7,7 +7,7 @@ require(path.join(__dirname, 'visuals.js'));
 const D = window.QUIZ_DATA, V = window.QUIZ_VISUALS;
 let n = 0; const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } n++; };
 const ids = new Set(D.questions.map(q => q.id));
-ok(D.questions.length === 126 && ids.size === 126, '126 unique questions');
+ok(D.questions.length === 151 && ids.size === 151, '151 unique questions');
 ok(Object.keys(V.diagrams).length === 9, '9 diagrams');
 for (const [k, d] of Object.entries(V.diagrams)) {
   const blank = d.svg(false), lab = d.svg(true);

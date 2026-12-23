@@ -3459,6 +3459,7 @@
   var screen = 'home';
   var quiz = null;          // the run in progress
   var lastResult = null;    // the finished run shown on the results screen
+  var practiceView = null;  // last Practice view ('results' once a run has finished), for the Practice tab
   var confirmingReset = false;
   var profileMsg = null;
   var backupInValue = '';
@@ -3635,34 +3636,40 @@
       'New chapters get added here as you finish them, and your progress carries over. ' +
       'Correct answers pay coins as well, and XP exchanges for more in the shop, where your athlete gets new gear and study power-ups.</p></section>' +
 
+      /* The daily start comes first (Round 6, N4, modified): the saved
+         set and its count with a Change control, Quick 10 as a
+         full-width primary, Retry missed just below it, then All
+         chapters. The full set picker stays below with its selected
+         check, disabled states, and the outside-set note intact. */
+      '<section class="section daily-start" aria-label="Daily start">' +
+      '<p class="daily-set">Your set: <strong>' + summary.label + '</strong> &middot; ' +
+        escapeHtml(summary.countsText) +
+        ' <button type="button" class="chip" data-action="change-set">Change set</button></p>' +
+      '<button type="button" class="btn daily-quick" data-action="start" data-mode="quick"' +
+        (pool.length ? '' : ' disabled') + '>Quick 10 &middot; ' + questionWord(quick) + '</button>' +
+      '<p class="small muted daily-note">' + (quick === 10 ? 'Ten questions' : questionWord(quick)) +
+        ' picked at random from the ' + summary.label + ' set. A good daily run.</p>' +
+      (missed.length
+        ? '<button type="button" class="mode-card retry daily-retry" data-action="start" data-mode="retry">' +
+          '<span class="mode-name">Retry missed <span class="mode-count">' +
+          questionWord(missed.length) + ' in this set</span></span>' +
+          '<p>Only the missed questions in the ' + summary.label +
+          ' set. Get one right and it leaves the list.' +
+          (outsideText ? ' ' + outsideText : '') + '</p></button>'
+        : '') +
+      (!missed.length && outsideText
+        ? '<p class="small muted set-note">No missed questions in the ' + summary.label +
+          ' set. ' + outsideText + ' Pick Expanded in the set picker below to retry them.</p>'
+        : '') +
+      '<button type="button" class="mode-card daily-all" data-action="start" data-mode="all"' +
+        (pool.length ? '' : ' disabled') + '>' +
+        '<span class="mode-name">All chapters <span class="mode-count">' + questionWord(pool.length) + '</span></span>' +
+        '<p>Every question in the ' + summary.label + ' set, shuffled. The full check.</p></button>' +
+      '</section>' +
+
       '<div class="card level-card">' + levelBar() + '</div>' +
 
       questionSetSelector() +
-
-      '<section class="section"><h2>Start a run</h2><div class="mode-grid">' +
-        '<button type="button" class="mode-card" data-action="start" data-mode="all"' +
-          (pool.length ? '' : ' disabled') + '>' +
-          '<span class="mode-name">All chapters <span class="mode-count">' + questionWord(pool.length) + '</span></span>' +
-          '<p>Every question in the ' + summary.label + ' set, shuffled. The full check.</p></button>' +
-        '<button type="button" class="mode-card" data-action="start" data-mode="quick"' +
-          (pool.length ? '' : ' disabled') + '>' +
-          '<span class="mode-name">Quick 10 <span class="mode-count">' + questionWord(quick) + '</span></span>' +
-          '<p>' + (quick === 10 ? 'Ten questions' : questionWord(quick)) +
-          ' picked at random from the ' + summary.label + ' set. A good daily run.</p></button>' +
-        (missed.length
-          ? '<button type="button" class="mode-card retry" data-action="start" data-mode="retry">' +
-            '<span class="mode-name">Retry missed <span class="mode-count">' +
-            questionWord(missed.length) + ' in this set</span></span>' +
-            '<p>Only the missed questions in the ' + summary.label +
-            ' set. Get one right and it leaves the list.' +
-            (outsideText ? ' ' + outsideText : '') + '</p></button>'
-          : '') +
-      '</div>' +
-      (!missed.length && outsideText
-        ? '<p class="small muted set-note">No missed questions in the ' + summary.label +
-          ' set. ' + outsideText + ' Pick Expanded above to retry them.</p>'
-        : '') +
-      '</section>' +
 
       (DATA.chapters.length
         ? '<section class="section"><h2>By chapter</h2><div class="mode-grid chapter-grid">' +
@@ -3747,7 +3754,11 @@
          save and survive a reload; which choices this question has
          crossed out belongs to the run, which does not. */
       eliminated: [], eliminationId: null, triedWrong: [],
-      secondChanceUsed: false, notice: null
+      secondChanceUsed: false, notice: null,
+      /* Disclosure place-keeping (Round 6, N2 + N3 part 2): the
+         power-up bar, its help, and each question's other-choices
+         panel remember whether they were left open. */
+      powerOpen: false, powerHelpOpen: false, openDetails: {}
     };
     screen = 'quiz';
     render();
@@ -3799,8 +3810,27 @@
     return { disabled: false, active: false, note: '' };
   }
   function powerUpBar(answered) {
+    /* The eight controls live behind a disclosure now (Round 6, N2,
+       modified): the always-open grid put roughly 300px between the
+       question and its first choice on a phone. The summary row shows
+       what is armed, the challenge warning stays outside and always
+       visible, and the grid and help expand in place. Open state is
+       remembered per question, so answering never collapses it. */
+    var armed = POWER_UPS.filter(function (item) {
+      return powerUpButtonState(item.id, answered).active;
+    }).map(function (item) { return item.name; });
     return '<section class="power-bar" aria-label="Power-ups">' +
-      '<div class="power-head"><h2>Power-ups</h2>' +
+      (save.activeEffects.challenge
+        ? '<p class="power-warning"><strong>High Rep Challenge armed.</strong> Right: triple XP plus 10 coins. ' +
+          'Wrong: 0 XP and 0 coins for this question, and the challenge is used up. ' +
+          'You never stake or lose coins or XP you already own.</p>' : '') +
+      '<details class="power-disclosure"' + (quiz.powerOpen ? ' open' : '') + '>' +
+      '<summary class="power-summary"><span class="power-summary-title">Power-ups</span>' +
+      (armed.length
+        ? '<span class="power-armed">Armed: ' + escapeHtml(armed.join(', ')) + '</span>'
+        : '<span class="small muted">None armed</span>') +
+      '</summary>' +
+      '<div class="power-head">' +
       '<span class="small muted">Tap one before you answer. Armed boosts are saved, even if you leave.</span></div>' +
       '<div class="power-grid">' + POWER_UPS.map(function (item) {
         var state = powerUpButtonState(item.id, answered);
@@ -3814,11 +3844,7 @@
           '<span class="power-name">' + escapeHtml(item.name) + '</span>' +
           '<span class="power-short">' + escapeHtml(state.note || item.short) + '</span></button>';
       }).join('') + '</div>' +
-      (save.activeEffects.challenge
-        ? '<p class="power-warning"><strong>High Rep Challenge armed.</strong> Right: triple XP plus 10 coins. ' +
-          'Wrong: 0 XP and 0 coins for this question, and the challenge is used up. ' +
-          'You never stake or lose coins or XP you already own.</p>' : '') +
-      '<details class="power-help"><summary>How power-ups work</summary><ul>' +
+      '<details class="power-help"' + (quiz.powerHelpOpen ? ' open' : '') + '><summary>How power-ups work</summary><ul>' +
       POWER_UPS.map(function (item) {
         return '<li><strong>' + escapeHtml(item.name) + '.</strong> ' + escapeHtml(item.desc) +
           ' <span class="muted">Earn one: ' + escapeHtml(item.earned) +
@@ -3827,11 +3853,12 @@
       '<li><strong>Stacking.</strong> One XP multiplier at a time, so Double XP, High Rep Challenge, ' +
       'and XP Boost never pile onto the same question. Coin Rush may run with any of them. ' +
       'One choice removal per question. Second Chance catches a wrong attempt first; the Streak ' +
-      'Shield only matters if the final answer is still wrong.</li></ul></details></section>';
+      'Shield only matters if the final answer is still wrong.</li></ul></details></details></section>';
   }
   function resetQuestionPowerUps() {
     quiz.eliminated = []; quiz.eliminationId = null; quiz.triedWrong = [];
     quiz.secondChanceUsed = false; quiz.notice = null;
+    quiz.powerOpen = false; quiz.powerHelpOpen = false;
   }
 
   /* Final-answer teaching block. This is only ever called once an answer
@@ -3861,7 +3888,9 @@
     var others = distractorReasons(q, item.choices,
       record.correct ? null : chosenOriginal);
     if (others.length) {
-      html += '<details class="other-choices"><summary>Why the other choices are wrong</summary><ul>' +
+      html += '<details class="other-choices"' +
+        (quiz.openDetails && quiz.openDetails[q.id] ? ' open' : '') +
+        '><summary>Why the other choices are wrong</summary><ul>' +
         others.map(function (o) {
           return '<li><span class="other-letter">' +
             escapeHtml(letters[o.display] || String(o.display + 1)) + '</span>' +
@@ -3942,15 +3971,19 @@
       }).join('') + '</div>' +
       (answered
         ? '<div class="feedback ' + (record.correct ? 'good' : 'bad') + '" role="status">' +
-          '<div class="feedback-head">' +
-          (record.correct ? '&#10003; Correct' : '&#10007; Not quite') +
-          '<span class="xp-chip">+' + record.xp + ' XP' +
+          /* Verdict first, teaching next, rewards below (Round 6, N1):
+             the reward chips used to sit between the verdict and the
+             explanation, and focus jumped past all of it to Next. */
+          '<div class="feedback-head" tabindex="-1">' +
+          (record.correct ? '&#10003; Correct' : '&#10007; Not quite') + '</div>' +
+          answerTeaching(item, record, quiz.chosen, letters) +
+          '<div class="reward-row"><span class="xp-chip">+' + record.xp + ' XP' +
           (record.bonus && record.xp ? ' (includes +' + record.bonus + ' streak bonus)' : '') + '</span>' +
-          '<span class="coin-chip">' + coinIcon() + ' +' + record.coins + ' coins</span></div>' +
+          '<span class="coin-chip">' + coinIcon() + ' +' + record.coins + ' coins</span>' +
           (record.notes && record.notes.length
             ? '<ul class="reward-notes">' + record.notes.map(function (n) {
                 return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>' : '') +
-          answerTeaching(item, record, quiz.chosen, letters) + '</div>' +
+          '</div></div>' +
           '<div class="quiz-actions"><button type="button" class="quit-btn" data-action="quit-quiz">Quit quiz</button>' +
           '<button type="button" class="btn" id="next-btn" data-action="next">' +
           (quiz.index + 1 >= quiz.items.length ? 'See results' : 'Next question') + '</button></div>'
@@ -4032,8 +4065,21 @@
       ? (isStreakMilestone(result.streak) ? 'streak' : 'correct') : 'wrong');
     var after = levelInfo(save.lifetimeXP).level;
     if (after > before) { toast('Level ' + after + '. Nice work.'); sound.play('level-up', 0.32); }
-    var next = document.getElementById('next-btn');
-    if (next) next.focus();
+    /* Focus lands on the verdict, never on Next (Round 6, N1): Next
+       sits below the whole teaching block, so focusing it scrolled
+       straight past the explanation. The verdict is focused without
+       scrolling, then nudged below the sticky header only when it
+       would be covered or off-screen. Next stays in normal tab order.
+       The Second Chance path returned far above, so this can never
+       run for a caught attempt. */
+    var verdict = app.querySelector('.feedback-head');
+    if (verdict) {
+      verdict.focus({ preventScroll: true });
+      var head = document.querySelector('.site-header');
+      var hh = head ? head.offsetHeight : 0;
+      var vTop = verdict.getBoundingClientRect().top;
+      if (vTop < hh + 12 || vTop > window.innerHeight) window.scrollBy(0, vTop - hh - 12);
+    }
   }
 
   function nextQuestion() {
@@ -4056,6 +4102,7 @@
       persist();
       lastResult = quiz;
     }
+    practiceView = 'results';
     screen = 'results';
     render();
     window.scrollTo(0, 0);
@@ -4112,7 +4159,7 @@
       (r.mode === 'retry' ? '' : '<button type="button" class="btn secondary" data-action="start" data-mode="' +
         escapeHtml(r.mode) + '"' + (r.chapterId ? ' data-chapter="' + escapeHtml(r.chapterId) + '"' : '') +
         ' data-question-set="' + normalizeQuestionSet(r.questionSet) + '">Play again</button>') +
-      '<button type="button" class="btn secondary" data-action="nav" data-screen="home">Back home</button>' +
+      '<button type="button" class="btn secondary" data-action="back-home">Back home</button>' +
       '</div></section>' +
 
       '<section class="section card"><h2>Chapter by chapter</h2>' +
@@ -4792,7 +4839,7 @@
     if (panel.hidden) return;
     panel.hidden = true;
     document.getElementById('term-scrim').hidden = true;
-    if (termOpener && document.contains(termOpener)) termOpener.focus();
+    if (termOpener && document.contains(termOpener)) termOpener.focus({ preventScroll: true });
     termOpener = null;
   }
 
@@ -4816,6 +4863,13 @@
        the screens, and scroll is remembered per screen, so leaving
        and coming back keeps the card, filters, section, and place. */
     if (next === 'home' && quiz && !quiz.finished) next = 'quiz';
+    /* A finished run's review is a place, too (Round 6, N3 part 1):
+       the Practice tab returns to the Results screen it was left on,
+       rendered straight from lastResult. No finish logic runs again,
+       so rewards and the finish sound can never replay. Explicit
+       Back home, Quit, a new run, a reset, or an import clears the
+       return target in their handlers. */
+    else if (next === 'home' && practiceView === 'results' && lastResult) next = 'results';
     screenScroll[screen] = window.scrollY || 0;
     screen = next;
     if (next !== 'profile') { confirmingReset = false; profileMsg = null; backupInValue = ''; }
@@ -4852,7 +4906,18 @@
       return;
     }
     if (action === 'nav') { go(el.getAttribute('data-screen')); return; }
-    if (action === 'quit-quiz') { quiz = null; go('home'); return; }
+    if (action === 'change-set') {
+      var setHeading = document.getElementById('question-set-heading');
+      if (setHeading) {
+        setHeading.setAttribute('tabindex', '-1');
+        try { setHeading.scrollIntoView({ block: 'start' }); }
+        catch (e) { setHeading.scrollIntoView(); }
+        setHeading.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (action === 'back-home') { practiceView = null; go('home'); return; }
+    if (action === 'quit-quiz') { quiz = null; practiceView = null; go('home'); return; }
     if (action === 'question-set') {
       /* Switching touches the picked set and nothing else in the save,
          and it never throws the flashcards back to the start: the card
@@ -4881,6 +4946,7 @@
     }
     if (action === 'start') {
       closeTerm();
+      practiceView = null;
       /* data-question-set is only present on Play again, where it keeps
          the run in its own set. Home buttons leave it off and use the
          picked set. */
@@ -4890,6 +4956,7 @@
     }
     if (action === 'retry-result') {
       if (!lastResult) return;
+      practiceView = null;
       var missed = lastResult.items
         .filter(function (item, i) { return lastResult.answers[i] && !lastResult.answers[i].correct; })
         .map(function (item) { return item.question; });
@@ -5071,7 +5138,7 @@
       backupInValue = document.getElementById('backup-in').value;
       try {
         save = decodeBackup(backupInValue);
-        quiz = null; lastResult = null; confirmingReset = false; backupInValue = '';
+        quiz = null; lastResult = null; practiceView = null; confirmingReset = false; backupInValue = '';
         persist();
         profileMsg = { kind: 'good', text: 'Backup restored. Level ' + levelInfo(save.lifetimeXP).level +
           ', ' + save.lifetimeXP + ' lifetime XP, best streak ' + save.bestStreak + ', ' +
@@ -5085,7 +5152,7 @@
     if (action === 'reset-ask') { confirmingReset = true; render(); return; }
     if (action === 'reset-cancel') { confirmingReset = false; render(); return; }
     if (action === 'reset-confirm') {
-      save = defaultSave(); quiz = null; lastResult = null;
+      save = defaultSave(); quiz = null; lastResult = null; practiceView = null;
       fc.index = 0; fc.flipped = false; fc.confirmingReset = false;
       confirmingReset = false; profileMsg = null; backupInValue = '';
       persist(); render(); toast('Progress reset. Fresh start.');
@@ -5133,8 +5200,28 @@
   });
 
   document.getElementById('term-scrim').addEventListener('click', closeTerm);
+  /* Disclosure state is place, too (Round 6, N2 + N3 part 2): the
+     power-up bar, its help, and the other-choices panel remember
+     whether they were left open, keyed to this run and question, so
+     a rebuild never slams shut a panel being read. The toggle event
+     does not bubble, so this listens in the capture phase. */
+  document.addEventListener('toggle', function (event) {
+    var t = event.target;
+    if (!t || !t.classList || !quiz) return;
+    if (t.classList.contains('power-disclosure')) quiz.powerOpen = t.open;
+    else if (t.classList.contains('power-help')) quiz.powerHelpOpen = t.open;
+    else if (t.classList.contains('other-choices') && quiz.chosen !== null) {
+      var item = quiz.items[quiz.index];
+      if (item) { quiz.openDetails = quiz.openDetails || {}; quiz.openDetails[item.question.id] = t.open; }
+    }
+  }, true);
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') closeTerm();
+    /* While a definition panel is open, card shortcuts stay out of the
+       way entirely (Round 6, N5): arrows must not move the card behind
+       the panel and strand focus on the hidden close button. */
+    var termPanel = document.getElementById('term-panel');
+    if (termPanel && !termPanel.hidden) return;
     if (screen !== 'cards' || event.metaKey || event.ctrlKey || event.altKey) return;
     var tag = event.target && event.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;

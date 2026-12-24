@@ -2,7 +2,11 @@
 /* Character customization checks: node test-customization.js
    The three hashes below were re-captured for the Dec 11, 2026
    realism pass (muscle and fabric shading, shoe mesh, rack detail;
-   same athlete, proportions, and midnight-indigo identity), as the
+   same athlete, proportions, and midnight-indigo identity), and
+   re-captured again for the Dec 23, 2026 Round 10 lighting model
+   (a warm coral key wash and a cool cyan fill overlaid on the finished
+   athlete in characterSVG; presentation only, no path, anchor,
+   geometry, or appearance change), as the
    first three characterSVG calls in a fresh process, because clip ids
    count up per render. They must stay the first three calls here: an
    old save, an explicit default, and no appearance at all must each
@@ -23,14 +27,14 @@ const oldSave = Q.sanitizeSave({ version: 1, lifetimeXP: 1234, coins: 87,
   ownedItems: ['top-hoodie'], equipped: { top: 'top-hoodie' } });
 const baseline = [
   [Q.characterSVG({ ...E }),
-   'f98d6bea2286102e1dda1f2dcafa14317df73d15381fc59a3b2136ff1078a685'],
+   '9265896dc70cf3d8b2ac315af4953ac7ecc33f8cc671579dea16486a302753e2'],
   [Q.characterSVG({ ...E, top: 'top-hoodie', bottom: 'bottom-gradient',
       shoes: 'shoes-chunky', hat: 'hat-snapback', bag: 'bag-sling' },
       { appearance: { ...D } }),
-   '99fb256d6dbfd5334222cfab54d0ecf3d909445dc85817d9ba0a536074b81ae8'],
+   '463ea9755a8dadf6b18d7a140863a592bad74cd2d6e3c2a32810b81e07377988'],
   [Q.characterSVG({ ...E, top: 'top-prism-hoodie', glasses: 'glasses-violet' },
       { appearance: oldSave.appearance }),
-   'd0d206463dbd680d37c2c84f8f5668f3a36b620e721b0dbeb21daa391d6ca00f']
+   '3fa7f6afae0287526636409ab87e1e8e34b96d7af3d5a7b05a6564b3770e7f06']
 ];
 baseline.forEach(([svg, hash], i) =>
   ok(sha(svg) === hash, 'default render ' + i + ' byte-identical to the realism-pass capture'));

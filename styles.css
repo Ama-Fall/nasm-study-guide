@@ -23,9 +23,11 @@
   --bad: #ffb0a1; --bad-line: #ff6b5e; --bad-bg: #3a1720;
   --header: rgba(9, 13, 25, .93); --header-ink: #f3f5ff; --header-muted: #c0c7e4;
   --term-bg: #24305a; --term-ink: #a5ecf5;
-  --shadow: 0 10px 28px rgba(2, 4, 12, .42);
+  --shadow: 0 8px 22px rgba(2, 4, 12, .28);
   --focus: #ff9a7a;
-  --card-grad: linear-gradient(160deg, #18203a 0%, #141a2e 62%, #171a33 100%);
+  --card-grad: linear-gradient(160deg, #18203a 0%, #141a2e 72%, #171a33 100%);
+  --raised-grad: linear-gradient(160deg, var(--surface-3) 0%, var(--surface-2) 100%);
+  --raised-shadow: 0 3px 8px rgba(2, 4, 12, .22);
 }
 
 * { box-sizing: border-box; }
@@ -35,9 +37,9 @@ body {
   /* Soft pools of cyan, violet, and coral light over the indigo, kept
      faint enough that text contrast is set by the base colour. */
   background:
-    radial-gradient(720px 420px at 88% -80px, rgba(63, 216, 232, .16), transparent 65%),
-    radial-gradient(640px 460px at -120px 240px, rgba(124, 92, 255, .18), transparent 65%),
-    radial-gradient(560px 380px at 108% 720px, rgba(255, 122, 89, .09), transparent 65%),
+    radial-gradient(720px 420px at 88% -80px, rgba(63, 216, 232, .11), transparent 65%),
+    radial-gradient(640px 460px at -120px 240px, rgba(124, 92, 255, .12), transparent 65%),
+    radial-gradient(560px 380px at 108% 720px, rgba(255, 122, 89, .06), transparent 65%),
     linear-gradient(180deg, #0e1326 0%, var(--bg) 340px, #0a0e1b 100%);
   background-color: var(--bg);
   font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif;
@@ -102,7 +104,7 @@ button { font: inherit; cursor: pointer; }
 .level-fill {
   height: 100%; width: 0;
   background: linear-gradient(90deg, var(--cyan), var(--violet) 68%, var(--coral));
-  transition: width .55s ease;
+  transition: width .28s cubic-bezier(.2,.75,.25,1);
 }
 
 /* ---------- layout ---------- */
@@ -111,7 +113,8 @@ button { font: inherit; cursor: pointer; }
 .site-footer p { color: var(--muted); font-size: .85rem; border-top: 1px solid rgba(128, 150, 220, .22); padding-top: 14px; margin: 0; }
 .card {
   background: var(--card-grad); border: 1px solid rgba(128, 150, 220, .24);
-  border-radius: 20px; padding: 19px; box-shadow: var(--shadow);
+  border-radius: 20px; padding: 19px;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .035);
 }
 .section { margin-top: 30px; }
 .section > h2, .card > h2 { display: flex; align-items: center; gap: 10px; }
@@ -126,7 +129,7 @@ button { font: inherit; cursor: pointer; }
   background: var(--cyan);   /* one accent, so shop themes can lead with their own colour */
   color: var(--accent-ink); font-weight: 850; text-decoration: none; max-width: 100%;
   box-shadow: 0 8px 20px rgba(63, 216, 232, .18);
-  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, filter .16s ease;
+  transition: transform .12s cubic-bezier(.2,.75,.25,1), border-color .12s cubic-bezier(.2,.75,.25,1), background-color .12s cubic-bezier(.2,.75,.25,1), filter .12s cubic-bezier(.2,.75,.25,1);
 }
 .btn:hover { filter: brightness(1.07); }
 .btn:active { transform: translateY(1px); }
@@ -172,20 +175,20 @@ button { font: inherit; cursor: pointer; }
 .progress > div {
   height: 100%; border-radius: inherit;
   background: linear-gradient(90deg, var(--cyan), var(--violet) 70%, var(--coral));
-  transition: width .55s ease;
+  transition: width .28s cubic-bezier(.2,.75,.25,1);
 }
 .mode-grid { display: grid; gap: 12px; margin-top: 14px; }
 .mode-card {
   --card: var(--cyan);
   position: relative; overflow: hidden;
-  text-align: left; background: var(--card-grad); color: var(--ink);
+  text-align: left; background: var(--raised-grad); color: var(--ink);
   border: 1px solid rgba(128, 150, 220, .26);
   border-radius: 18px; padding: 17px 18px 17px 22px;
-  box-shadow: var(--shadow); width: 100%; min-height: 52px;
-  transition: transform .16s ease, border-color .16s ease;
+  box-shadow: var(--raised-shadow); width: 100%; min-height: 52px;
+  transition: transform .12s cubic-bezier(.2,.75,.25,1), border-color .12s cubic-bezier(.2,.75,.25,1);
 }
 .mode-card::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: linear-gradient(180deg, var(--card), transparent 145%);
 }
 .mode-card:hover:not([disabled]) { border-color: var(--card); }
@@ -220,14 +223,14 @@ button { font: inherit; cursor: pointer; }
 .set-card {
   --card: var(--cyan); --card-bg: var(--cyan-bg);
   position: relative; overflow: hidden;
-  text-align: left; background: var(--card-grad); color: var(--ink);
+  text-align: left; background: var(--raised-grad); color: var(--ink);
   border: 2px solid rgba(128, 150, 220, .30); border-radius: 20px;
-  padding: 18px; box-shadow: var(--shadow); width: 100%; min-height: 52px;
+  padding: 18px; box-shadow: var(--raised-shadow); width: 100%; min-height: 52px;
   display: grid; gap: 3px; align-content: start;
-  transition: transform .16s ease, border-color .16s ease, background-color .16s ease;
+  transition: transform .12s cubic-bezier(.2,.75,.25,1), border-color .12s cubic-bezier(.2,.75,.25,1), background-color .12s cubic-bezier(.2,.75,.25,1);
 }
 .set-card::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
   background: linear-gradient(90deg, var(--card), transparent 82%);
 }
 .set-card[data-question-set="expanded"] { --card: var(--violet); --card-bg: var(--violet-bg); }
@@ -285,16 +288,18 @@ button { font: inherit; cursor: pointer; }
 }
 .question-text { font-size: 1.32rem; font-weight: 760; line-height: 1.45; letter-spacing: -.012em; margin-bottom: 20px; }
 .quiz-visual { margin: 0 0 18px; }
-.quiz-visual-art svg { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: var(--shadow); }
+.quiz-visual-art { background: #080c17; border-radius: 18px; overflow: hidden;
+  box-shadow: inset 0 2px 8px rgba(2, 4, 12, .35), 0 6px 16px rgba(2, 4, 12, .25); }
+.quiz-visual-art svg { display: block; width: 100%; height: auto; }
 .quiz-visual figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
 .quiz-visual figcaption strong { color: var(--ink); }
 .choices { display: grid; gap: 11px; }
 .choice {
-  display: flex; align-items: flex-start; gap: 13px; background: var(--card-grad);
+  display: flex; align-items: flex-start; gap: 13px; background: var(--raised-grad);
   border: 2px solid rgba(128, 150, 220, .28); border-radius: 18px;
   padding: 14px 16px; cursor: pointer; min-width: 0; min-height: 56px;
-  box-shadow: 0 6px 18px rgba(2, 4, 12, .30);
-  transition: transform .16s ease, border-color .16s ease, background-color .16s ease;
+  box-shadow: var(--raised-shadow);
+  transition: transform .12s cubic-bezier(.2,.75,.25,1), border-color .12s cubic-bezier(.2,.75,.25,1), background-color .12s cubic-bezier(.2,.75,.25,1);
 }
 .choice:hover { border-color: var(--cyan); }
 .choice.locked { cursor: default; }
@@ -490,7 +495,7 @@ label.field-label { display: block; font-weight: 800; margin: 15px 0 6px; }
    stuck in a hover state. */
 @media (hover: hover) and (pointer: fine) {
   .mode-card:hover:not([disabled]), .set-card:hover, .choice:hover:not(.locked) {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
   }
 }
 
@@ -541,8 +546,8 @@ label.field-label { display: block; font-weight: 800; margin: 15px 0 6px; }
 .small-btn { min-height: 46px; padding: 8px 16px; font-size: .94rem; }
 .item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .item-card {
-  background: var(--card-grad); border: 1px solid rgba(128, 150, 220, .26);
-  border-radius: 18px; padding: 12px; box-shadow: var(--shadow);
+  background: var(--raised-grad); border: 1px solid rgba(128, 150, 220, .26);
+  border-radius: 18px; padding: 12px; box-shadow: var(--raised-shadow);
   display: flex; flex-direction: column; gap: 4px; min-width: 0;
 }
 .item-card.equipped { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan), var(--shadow); }
@@ -755,7 +760,7 @@ html[data-theme="theme-neon"] {
   34% { transform: translate(-50%, -135%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -240%) scale(1); }
 }
-.choice.fx-wrong { animation: fx-wrong .4s ease-in-out; }
+.choice.fx-wrong { animation: fx-wrong .22s cubic-bezier(.45,0,.2,1); }
 @keyframes fx-wrong { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-5px); } 65% { transform: translateX(5px); } }
 
 /* Cyan Spark: short streaks fired straight out of the answer. */
@@ -942,7 +947,7 @@ html[data-theme="theme-neon"] {
   justify-content: center; text-align: center; gap: 14px; padding: 32px 28px;
   border-radius: 24px; border: 1.5px solid rgba(63, 216, 232, .45);
   box-shadow: var(--shadow); overflow-wrap: break-word;
-  animation: fc-turn .32s ease;
+  animation: fc-turn .28s cubic-bezier(.45,0,.2,1);
 }
 @keyframes fc-turn {
   from { transform: perspective(1100px) rotateY(72deg); opacity: .35; }
@@ -986,4 +991,38 @@ html[data-theme="theme-neon"] {
 @media (min-width: 640px) {
   /* The athlete stays beside the sliders while the picker scrolls. */
   .shop-top > .character-card { position: sticky; top: 92px; }
+}
+
+/* Round 10: Astra's motion layer, in NASM's own night-training palette.
+   Every hook is presentation-only and is applied by app.js solely on
+   explicit actions (tab navigation, a new question, a recorded answer,
+   a flip, an equip), never on render or on restored state. The global
+   reduced-motion blocks squash all of these to immediate final states
+   under the OS preference (this guide has no in-app motion toggle;
+   celebrate() and pulseClass() also early-return under reduced motion). */
+@keyframes r10ScreenIn{from{opacity:.94;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes r10FadeIn{from{opacity:.94}to{opacity:1}}
+@keyframes r10DrawIn{from{opacity:.88}to{opacity:1}}
+@keyframes r10PanelIn{from{opacity:.96}to{opacity:1}}
+@keyframes r10ScrimIn{from{opacity:.8}to{opacity:1}}
+@keyframes r10ToastIn{from{opacity:.9}to{opacity:1}}
+@keyframes r10TeachGood{from{box-shadow:inset 0 0 0 2px rgba(111,240,174,.24)}to{box-shadow:inset 0 0 0 0 rgba(111,240,174,0)}}
+@keyframes r10TeachBad{from{box-shadow:inset 0 0 0 2px rgba(255,176,161,.14)}to{box-shadow:inset 0 0 0 0 rgba(255,176,161,0)}}
+.app.screen-in{animation:r10ScreenIn .18s cubic-bezier(.2,.75,.25,1)}
+.app.question-in{animation:r10ScreenIn .14s cubic-bezier(.2,.75,.25,1)}
+.feedback.good.fresh{animation:r10TeachGood .22s cubic-bezier(.2,.75,.25,1)}
+.feedback.bad.fresh{animation:r10TeachBad .22s cubic-bezier(.2,.75,.25,1)}
+.quiz-visual.draw-in .quiz-visual-art{animation:r10DrawIn .2s cubic-bezier(.2,.75,.25,1)}
+.term-panel{animation:r10PanelIn .16s cubic-bezier(.2,.75,.25,1)}
+.term-scrim{animation:r10ScrimIn .12s cubic-bezier(.2,.75,.25,1)}
+.toast:not([hidden]){animation:r10ToastIn .14s cubic-bezier(.2,.75,.25,1)}
+.preview-in{animation:r10FadeIn .15s cubic-bezier(.2,.75,.25,1)}
+.celebration-glow{position:fixed;inset:0;z-index:53;pointer-events:none;opacity:0;
+  animation:r10EdgeGlow .6s cubic-bezier(.2,.75,.25,1) forwards;
+  box-shadow:inset 0 0 0 2px var(--fx-c1,#3fd8e8),inset 0 0 42px 4px var(--fx-c1,#3fd8e8)}
+@keyframes r10EdgeGlow{0%{opacity:0}18%{opacity:.38}100%{opacity:0}}
+.celebration-glow.celebration-strong{animation:r10EdgeGlowStrong .9s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes r10EdgeGlowStrong{0%{opacity:0}18%{opacity:.55}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce) {
+  .celebration-glow { display: none; }
 }

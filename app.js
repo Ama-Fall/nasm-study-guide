@@ -3296,6 +3296,21 @@
       s += worn('<g transform="translate(160 100) scale(.94) translate(-160 -100)">' +
         headSVG(appearance) + hatSVG(hat) + glassesSVG(glasses) + accessorySVG(accessory,'head') + '</g>');
       s += stage(frameSVG(frame));
+      /* Round 10 lighting model, presentation only: a warm coral key
+         wash from the upper left and a cool cyan fill from the right,
+         over the finished athlete. No path, anchor, geometry, or
+         appearance option changes; the floor shadow already in the
+         background art stays the contact shadow. */
+      s += '<defs><radialGradient id="r10key" cx=".22" cy=".08" r=".85">' +
+        '<stop offset="0" stop-color="#ff9a7a" stop-opacity=".13"/>' +
+        '<stop offset=".55" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="r10fill" cx=".95" cy=".3" r=".8">' +
+        '<stop offset="0" stop-color="#3fd8e8" stop-opacity=".07"/>' +
+        '<stop offset=".6" stop-color="#3fd8e8" stop-opacity="0"/></radialGradient></defs>' +
+        '<rect x="0" y="' + stageTop + '" width="320" height="' + (540 - stageTop) +
+        '" fill="url(#r10key)"/>' +
+        '<rect x="0" y="' + stageTop + '" width="320" height="' + (540 - stageTop) +
+        '" fill="url(#r10fill)"/>';
     } finally { SKIN = previousSkin; }
     /* No crop, or the whole portrait asked for by name, means the stage
        as tall as this athlete needs it. Real crops pass through. */
@@ -3762,6 +3777,7 @@
     };
     screen = 'quiz';
     render();
+    pulseClass(app, 'question-in');
     window.scrollTo(0, 0);
     var h = app.querySelector('h1'); if (h) h.focus();
   }
@@ -4046,6 +4062,10 @@
     quiz.coinsEarned += result.coins;
     persist();
     render();
+    var feedbackEl = app.querySelector('.feedback');
+    if (feedbackEl) feedbackEl.classList.add('fresh');
+    var labelledVisual = app.querySelector('.quiz-visual.labelled');
+    if (labelledVisual) labelledVisual.classList.add('draw-in');
     var row = app.querySelector('.choice[data-choice="' + i + '"]');
     if (correct) {
       /* Bigger at a streak milestone or a landed challenge, ordinary
@@ -4053,7 +4073,8 @@
       celebrate({
         origin: elementCenter(row),
         intensity: (result.milestoneCoins || result.challengeCoins) ? 2 : 1,
-        xp: result.xp, coins: result.coins
+        xp: result.xp, coins: result.coins,
+        levelUp: levelInfo(save.lifetimeXP).level > before
       });
     } else {
       wrongFeedback(row);
@@ -4086,6 +4107,7 @@
     if (quiz.index + 1 < quiz.items.length) {
       quiz.index++; quiz.chosen = null; resetQuestionPowerUps();
       render();
+      pulseClass(app, 'question-in');
       window.scrollTo(0, 0);
       var h = app.querySelector('h1'); if (h) h.focus();
       return;
@@ -4731,6 +4753,10 @@
     if (!r.width && !r.height) return null;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
+  function pulseClass(el, cls) {
+    if (!el || reducedMotion()) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
   function celebrate(options) {
     options = options || {};
     if (reducedMotion()) return false;
@@ -4808,6 +4834,16 @@
     }
     document.body.appendChild(layer);
     setTimeout(function () { layer.remove(); }, 2100);
+    /* Round 10: a soft screen-rim glow rides with the equipped effect —
+       600ms at a soft peak, 900ms for the level-up variant, thin rim
+       plus a soft inset in the effect's own first colour. Presentation
+       only; the particle layer above is unchanged. */
+    var glow = document.createElement('div');
+    glow.className = 'celebration-glow' + (options.levelUp ? ' celebration-strong' : '');
+    glow.setAttribute('aria-hidden', 'true');
+    glow.style.setProperty('--fx-c1', colors[0]);
+    document.body.appendChild(glow);
+    setTimeout(function () { glow.remove(); }, 1600);
     return true;
   }
   /* A wrong answer gets one quiet nudge, not a punishment. Reduced
@@ -4815,7 +4851,7 @@
   function wrongFeedback(el) {
     if (!el || reducedMotion() || !el.classList) return;
     el.classList.add('fx-wrong');
-    setTimeout(function () { el.classList.remove('fx-wrong'); }, 450);
+    setTimeout(function () { el.classList.remove('fx-wrong'); }, 260);
   }
 
   /* ---------- terminology panel ---------- */
@@ -4871,10 +4907,12 @@
        return target in their handlers. */
     else if (next === 'home' && practiceView === 'results' && lastResult) next = 'results';
     screenScroll[screen] = window.scrollY || 0;
+    var changed = next !== screen;
     screen = next;
     if (next !== 'profile') { confirmingReset = false; profileMsg = null; backupInValue = ''; }
     closeTerm();
     render();
+    if (changed) pulseClass(app, 'screen-in');
     window.scrollTo(0, screenScroll[screen] || 0);
     var h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true });
   }
@@ -4890,7 +4928,8 @@
       /* The card itself flips; term buttons inside it carry their own
          data-action and never reach here. */
       var cardEl = event.target.closest ? event.target.closest('.flashcard') : null;
-      if (cardEl && screen === 'cards') { fc.flipped = !fc.flipped; render(); }
+      if (cardEl && screen === 'cards') { fc.flipped = !fc.flipped; render();
+        if (fc.flipped) { var bv = app.querySelector('.flashcard-back .quiz-visual'); if (bv) bv.classList.add('draw-in'); } }
       return;
     }
     var action = el.getAttribute('data-action');
@@ -4982,7 +5021,9 @@
     if (action === 'fc-unshuffle') {
       fc.shuffled = false; fc.order = null; fc.index = 0; fc.flipped = false; render(); return;
     }
-    if (action === 'fc-flip') { fc.flipped = !fc.flipped; render(); return; }
+    if (action === 'fc-flip') { fc.flipped = !fc.flipped; render();
+      if (fc.flipped) { var bv2 = app.querySelector('.flashcard-back .quiz-visual'); if (bv2) bv2.classList.add('draw-in'); }
+      return; }
     if (action === 'fc-prev') { fcMove(-1); return; }
     if (action === 'fc-next') { fcMove(1); return; }
     if (action === 'fc-mark') { fcMark(el.getAttribute('data-mark')); return; }
@@ -5051,6 +5092,7 @@
         if (changed.equipped && changed.item.slot === 'effect') celebrate({ item: changed.item, intensity: 2 });
       }
       render();
+      pulseClass(app.querySelector('.character-card'), 'preview-in');
       return;
     }
     if (action === 'power-up') {
